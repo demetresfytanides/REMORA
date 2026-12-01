@@ -18,8 +18,9 @@ There are currently 73 regression tests which are run as part of every PR on a r
 PnetCDF builds add two more that assert the structure of the refined grid, read from a NetCDF grid
 file's ``refinement`` variable (see :ref:`sec:ci-tagging-tests`).
 
-The unit tests include ``DateClock``, ``LatLonRegrid``, ``BoundaryInterp``, ``BiologyInterface``
-and ``TideMath``. PnetCDF builds additionally register ``NCFormats`` and ``TidalBoundaryReader``.
+The unit tests include ``DateClock``, ``LatLonRegrid``, ``BoundaryInterp``, ``StaggeredBilinear``,
+``KPP``, ``Shortwave``, ``BiologyInterface`` and ``TideMath``. PnetCDF builds additionally
+register ``NCFormats`` and ``TidalBoundaryReader``.
 The PnetCDF PR workflow runs both regression and unit tests; the other PR workflows select
 regression tests. These CMake builds use AMReX from the submodule. See :ref:`Testing` for
 local test commands and the assertions each test uses. Model regression tests use two MPI ranks
