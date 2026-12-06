@@ -233,6 +233,7 @@ REMORA::set2DPlotVariables (const std::string& pp_plot_var_names_2d)
     if (containerHasElement(plot_var_names_2d, "lhflux")) tmp_plot_names.push_back("lhflux");
     if (containerHasElement(plot_var_names_2d, "srflux")) tmp_plot_names.push_back("srflux");
     if (containerHasElement(plot_var_names_2d, "shflux")) tmp_plot_names.push_back("shflux");
+    if (containerHasElement(plot_var_names_2d, "rain"))   tmp_plot_names.push_back("rain");
 
     // Sea-ice fields
     if (REMORASeaIce::has_sea_ice(sea_ice_model)) {

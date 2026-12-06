@@ -1,4 +1,5 @@
 #include <REMORA.H>
+#include <REMORA_Shortwave.H>
 
 using namespace amrex;
 
@@ -172,9 +173,7 @@ REMORA::prestep (int lev,
         // column; what reaches the bottom stays in the bottom cell.  S_new holds Hz*T
         // here, so the flux differences add directly.
         if (solverChoice.shortwave_penetration) {
-            const Real r1  = solverChoice.jerlov_r1;
-            const Real mu1 = solverChoice.jerlov_mu1;
-            const Real mu2 = solverChoice.jerlov_mu2;
+            const JerlovCoefficients jc = jerlov_coefficients(solverChoice.jerlov_type);
             const Real Hscale2 = one / (solverChoice.rho0 * Cp);
             // Under sea ice the shortwave reaching the water is the part that passes
             // through the ice and snow, as ROMS attenuates srflx in bulk_flux.F
@@ -191,7 +190,7 @@ REMORA::prestep (int lev,
                 } else {
                     Real depth = z_w(i,j,N+1) - z_w(i,j,k);
                     FC(i,j,k) = dt_lev * srflx(i,j,0) * Hscale2 * mskr(i,j,0) *
-                                (r1 * std::exp(-depth / mu1) + (one - r1) * std::exp(-depth / mu2));
+                                jerlov_shortwave_fraction(depth, jc);
                 }
             });
             ParallelFor(bx, [=] AMREX_GPU_DEVICE (int i, int j, int k)

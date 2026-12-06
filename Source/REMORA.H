@@ -30,6 +30,7 @@
 
 #include <REMORA_PhysBCFunct.H>
 #include <REMORA_FillPatcher.H>
+#include <REMORA_MaskPoints.H>
 
 #include <REMORA_IndexDefines.H>
 #include <REMORA_TimeInterpolatedData.H>
@@ -292,6 +293,8 @@ public:
      * leaves the downstream salt_old multiplication to setup_step().
      */
     void ApplyAtmosphericFluxes (const amrex::Vector<amrex::MultiFab*>& states, amrex::Real time);
+    //! Fill a driver-supplied surface field on levels above 0 from the level below
+    void fill_finer_levels_from_driver (amrex::Vector<std::unique_ptr<amrex::MultiFab>>& mf_vec);
     //! Latch so the flux validation block prints once per run unless remora.v >= 1
     bool m_reported_atm_flux_validation = false;
     //! Worst wet surface temperature extremes (K) and NaN count already warned about;
@@ -354,6 +357,13 @@ public:
 
     /** \brief The remora.load_balance spelling of the current strategy */
     std::string load_balance_name () const;
+
+    /** \brief Print the balance of level lev's new layout, if MakeDistributionMap made dm */
+    void print_load_balance (int lev, const amrex::DistributionMapping& dm);
+
+    /** \brief Per level, the last distribution MakeDistributionMap made and its balance line,
+     *         until print_load_balance prints it */
+    amrex::Vector<std::pair<amrex::DistributionMapping, std::string>> balance_report;
 
     /** \brief Regrid (overrides AmrCore), then check that level 1 stays clear of dropped
      *         level-0 boxes */
@@ -1707,9 +1717,9 @@ public:
      *  snapshot pair (interpolated in time) rather than from the parent's zeta */
     bool zeta_fill_from_snapshots (int lev) const;
 
-    /** \brief The coarse-fine ghost band of a fine level's ubar (slot 0), vbar (1) or zeta (2),
-     *  where fill_ghost_kcomps writes; built once per layout */
-    const amrex::iMultiFab& cf_ghost_band (int lev, int slot, const amrex::MultiFab& mf);
+    /** \brief The cells of the coarse-fine ghost band of a fine level's ubar (slot 0), vbar (1)
+     *  or zeta (2), where fill_ghost_kcomps writes; built once per layout */
+    const MaskPoints& cf_ghost_band (int lev, int slot, const amrex::MultiFab& mf);
 
     /** \brief Coarse data ready for a coarse-to-fine interpolation: ghost cells exchanged,
      *         and those beyond a wall made to agree with their periodic images */
@@ -2438,6 +2448,8 @@ private:
     struct CF2DCache {
         std::unique_ptr<amrex::MultiFab>  vals;
         std::unique_ptr<amrex::iMultiFab> mask;
+        /** \brief the cells where mask is set, which the record and replay copy */
+        MaskPoints pts;
         amrex::Vector<amrex::Real> time;
         amrex::Vector<long> gen;
         /** \brief the coarse data each component was interpolated from: the old snapshot of
@@ -2446,8 +2458,8 @@ private:
     };
     /** \brief per level: the caches for ubar, vbar and zeta (slots 0, 1, 2) */
     amrex::Vector<amrex::Array<CF2DCache,3>> cf_2d_cache;
-    /** \brief per level: the ghost bands of ubar, vbar and zeta (see cf_ghost_band) */
-    amrex::Vector<amrex::Array<std::unique_ptr<amrex::iMultiFab>,3>> cf_band;
+    /** \brief per level: the cells of the ghost bands of ubar, vbar and zeta (see cf_ghost_band) */
+    amrex::Vector<amrex::Array<MaskPoints,3>> cf_band;
     /** \brief per level: bumped whenever register_coarse_data hands the level's new state to
      *         the next finer level, which invalidates that level's cf_2d_cache */
     amrex::Vector<long> cf_crse_gen;
